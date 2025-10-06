@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doubop</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+      position: relative;
+      overflow: hidden;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    #logo-container {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      z-index: 20;
+    }
+
+    img.logo {
+      width: 100%;
+      height: 100%;
+      animation: zoomIn 1s ease-out forwards;
+      transform: scale(0.01);
+    }
+
+    @keyframes zoomIn {
+      from { transform: scale(0.01); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .clickable-zone {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      cursor: pointer;
+    }
+
+    .zone-top-left { top: 0; left: 0; }
+    .zone-top-right { top: 0; right: 0; }
+    .zone-bottom-left { bottom: 0; left: 0; }
+    .zone-bottom-right { bottom: 0; right: 0; }
+
+    .center-circle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80px;
+      height: 80px;
+      cursor: pointer;
+      z-index: 25;
+      background: transparent;
+      border: none;
+    }
+
+    .content-box {
+      position: fixed;
+      background: linear-gradient(to bottom, #000000, #666666);
+      color: #f0f0f0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      font-size: 1em;
+      font-weight: 300;
+      border-radius: 12px;
+      box-shadow: 0 0 30px rgba(255,255,255,0.3);
+      cursor: pointer;
+      z-index: 10;
+      padding: 14px;
+      box-sizing: border-box;
+      line-height: 1.4em;
+      overflow: hidden;
+    }
+
+    .content-box.show {
+      display: flex;
+      animation: slideIn 0.4s ease-out forwards;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: scale(0.8) translateY(-20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .horizontal { width: 460px; height: 300px; }
+    .vertical { width: 240px; height: 400px; }
+
+    #bio { top: 6%; left: 4%; }
+    #audio { top: 6%; right: 4%; }
+    #ressources { bottom: 6%; left: 4%; }
+    #billet { bottom: 6%; right: 4%; }
+
+    #overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.3);
+      display: none;
+      z-index: 5;
+    }
+
+    .content-box h2 {
+      margin: 0 0 10px 0;
+      font-size: 1.2em;
+      color: #ddd;
+      font-weight: 400;
+    }
+
+    .content-box p {
+      font-size: 0.95em;
+      margin: 0 0 10px 0;
+      color: #f5f5f5;
+    }
+
+    .bio-photo {
+      width: auto;
+      height: 90px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.5);
+    }
+
+    /* Player Layout */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .track-item {
+      width: 100%;
+      padding: 6px 10px;
+      font-size: 0.9em;
+      cursor: pointer;
+      color: #ccc;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .track-item:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    .track-item.active {
+      color: #fff;
+      font-weight: bold;
+      background: rgba(255,255,255,0.2);
+    }
+
+    .player-controls {
+      display: flex;
+      justify-content: space-evenly;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .player-controls button {
+      background: transparent;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s;
+    }
+
+    .player-controls button:hover {
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay" onclick="closeAllBoxes()"></div>
+
+  <div id="logo-container">
+    <img class="logo" src="logo_doubop_cercle_corrige.png" alt="Logo Doubop">
+
+    <div class="clickable-zone zone-top-left" onclick="showBox('bio')"></div>
+    <div class="clickable-zone zone-top-right" onclick="showBox('audio')"></div>
+    <div class="clickable-zone zone-bottom-left" onclick="showBox('ressources')"></div>
+    <div class="clickable-zone zone-bottom-right" onclick="showBox('billet')"></div>
+
+    <div class="center-circle" onclick="showAllBoxes()"></div>
+  </div>
+
+  <!-- BIO Section -->
+  <div id="bio" class="content-box horizontal" onclick="closeBox('bio')">
+    <img src="bio_photo.png"écran 2024-09-14 à 15.04.03.png" alt="Photo bio" class="bio-photo">
+    <p>Guitariste devenu professeur de musique en collège, je reste fidèle à ma passion : le partage et la transmission. 
+    Mes goûts sont variés, mes approches multiples, avec une attention particulière pour la guitare électrique – rythmique et solo. 
+    Ici, tu trouveras des outils pour jouer, des ressources pour progresser, et un player pour découvrir ma musique.</p>
+    <p><b>Pour échanger ou prendre un cours :</b> <a href="mailto:doubop@msn.com">doubop@msn.com</a></p>
+  </div>
+
+  <!-- AUDIO PLAYER Section -->
+  <div id="audio" class="content-box vertical" onclick="event.stopPropagation();">
+    <audio id="audio-player"></audio>
+    <div class="player-controls">
+      <button onclick="prevTrack()">⏮</button>
+      <button onclick="togglePlayPause()">▶️</button>
+      <button onclick="stopTrack()">⏹</button>
+      <button onclick="nextTrack()">⏭</button>
+    </div>
+    <div class="track-list" id="track-list"></div>
+  </div>
+
+  <div id="ressources" class="content-box vertical" onclick="closeBox('ressources')">
+    <h2>RESSOURCES</h2>
+    <p>Liens et ressources utiles...<br>
+<a href="Tuner007.html" style="color:#fff!important;" target="_blank" rel="noopener" style="color:#fff!important; color:#fff!important;">Ouvrir le tuner (nouvel onglet)</a> | <a href="metronome_stefmo_standalone.html" style="color:#fff!important;" target="_blank" rel="noopener" style="color:#fff!important; color:#fff!important;">Ouvrir le métronome (nouvel onglet)</a>
+</p>
+  </div>
+
+  <div id="billet" class="content-box horizontal" onclick="closeBox('billet')">
+    <h2>BILLET DU JOUR</h2>
+    <p>Article et réflexions du jour...</p>
+  </div>
+
+  <script>
+    const tracks = [
+      "audio/tout droit 1.mp3",
+      "audio/1989.mp3",
+      "audio/joe was there.mp3",
+      "audio/GOT GROOvE SEQ bounce.mp3",
+      "audio/Cinquatre - 98.mp3"
+    ];
+    const trackNames = [
+      "Tout droit 1",
+      "1989",
+      "Joe was there",
+      "GOT GROOvE SEQ bounce",
+      "Cinquatre - 98"
+    ];
+
+    let currentTrack = 0;
+    const audioPlayer = document.getElementById('audio-player');
+    const trackListEl = document.getElementById('track-list');
+
+    function buildTrackList() {
+      trackListEl.innerHTML = '';
+      trackNames.forEach((name, index) => {
+        const item = document.createElement('div');
+        item.textContent = name;
+        item.className = 'track-item' + (index === currentTrack ? ' active' : '');
+        item.onclick = () => { loadTrack(index); audioPlayer.play(); };
+        trackListEl.appendChild(item);
+      });
+    }
+
+    function loadTrack(index) {
+      currentTrack = index;
+      audioPlayer.src = tracks[currentTrack];
+      audioPlayer.load();
+      highlightTrack();
+    }
+
+    function highlightTrack() {
+      const items = document.querySelectorAll('.track-item');
+      items.forEach((el, i) => {
+        if (i === currentTrack) {
+          el.classList.add('active');
+        } else {
+          el.classList.remove('active');
+        }
+      });
+    }
+
+    function togglePlayPause() {
+      if (audioPlayer.paused) {
+        audioPlayer.play();
+      } else {
+        audioPlayer.pause();
+      }
+    }
+
+    function stopTrack() {
+      audioPlayer.pause();
+      audioPlayer.currentTime = 0;
+    }
+
+    function nextTrack() {
+      currentTrack = (currentTrack + 1) % tracks.length;
+      loadTrack(currentTrack);
+      audioPlayer.play();
+    }
+
+    function prevTrack() {
+      currentTrack = (currentTrack - 1 + tracks.length) % tracks.length;
+      loadTrack(currentTrack);
+      audioPlayer.play();
+    }
+
+    // Init
+    loadTrack(0);
+    buildTrackList();
+
+    function showBox(id) {
+      closeAllBoxes();
+      const box = document.getElementById(id);
+      const overlay = document.getElementById('overlay');
+      if (box) {
+        box.classList.add('show');
+        overlay.style.display = 'block';
+      }
+    }
+
+    function showAllBoxes() {
+      const boxes = ['bio', 'audio', 'ressources', 'billet'];
+      const overlay = document.getElementById('overlay');
+      boxes.forEach(id => {
+        const box = document.getElementById(id);
+        if (box) { box.classList.add('show'); }
+      });
+      overlay.style.display = 'block';
+    }
+
+    function closeBox(id) {
+      const box = document.getElementById(id);
+      if (box) { box.classList.remove('show'); }
+      const openBoxes = document.querySelectorAll('.content-box.show');
+      if (openBoxes.length === 0) {
+        document.getElementById('overlay').style.display = 'none';
+      }
+    }
+
+    function closeAllBoxes() {
+      document.querySelectorAll('.content-box').forEach(box => {
+        box.classList.remove('show');
+      });
+      document.getElementById('overlay').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

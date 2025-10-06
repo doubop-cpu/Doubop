@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tuner007 - Accordeur Dual (Final)</title>
+  <style>
+    /* Rétro 80s – palette Stefmo-like */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Courier New", monospace; color: #69e6c7;
+      background: radial-gradient(circle at center, #2d1b69 0%, #0a0a0a 70%);
+      min-height: 100vh; overflow-x: hidden;
+    }
+    .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+    .title { text-align: center; color: #ff47b3; letter-spacing: 2px; margin-bottom: 16px;
+      text-shadow: 0 0 20px #ff2d95, 0 0 40px #ff2d95; font-size: 2.2rem; }
+
+    .mode-selector { display: flex; justify-content: center; gap: 10px; margin-bottom: 18px; }
+    .mode-btn {
+      background: linear-gradient(145deg, #1a1a2e, #16213e);
+      border: 2px solid #a85dd9; color: #69e6c7; padding: 10px 18px; border-radius: 8px;
+      cursor: pointer; font-weight: bold; transition: .2s; text-transform: uppercase; font-size: .95rem;
+    }
+    .mode-btn:hover { box-shadow: 0 0 15px #a85dd9; transform: translateY(-1px); }
+    .mode-btn.active { background: linear-gradient(145deg, #ff2d95, #ff47b3); color: #fff; box-shadow: 0 0 18px #ff2d95; }
+
+    .main-display {
+      background: linear-gradient(145deg, #0f0f23, #1a1a2e);
+      border: 2px solid #ff47b3; border-radius: 14px; padding: 22px; margin-bottom: 18px;
+      box-shadow: 0 0 26px rgba(255,45,149,.28);
+    }
+    .digital-screen {
+      background: #000; border: 1px solid #69e6c7; border-radius: 10px; padding: 18px; text-align: center;
+      box-shadow: inset 0 0 20px rgba(105,230,199,.15);
+    }
+    .note-display { display:flex; justify-content:center; align-items:center; gap: 18px; }
+    .note-name { font-size: 2.3rem; color: #ff47b3; font-weight: bold; text-shadow: 0 0 15px #ff2d95; transition: .2s; }
+    .note-name.perfect { color:#00ff9f; text-shadow: 0 0 15px #00ff9f, 0 0 30px #00ff9f; }
+    .cents-display { font-size: 1.6rem; padding: 6px 16px; min-width: 90px; border-radius: 22px;
+      border: 2px solid #69e6c7; color: #69e6c7; transition: .2s; }
+    .cents-display.perfect { color: #00ff9f; border-color: #00ff9f; background: rgba(0,255,159,.12);
+      animation: mintPulse 1.4s infinite alternate; }
+    @keyframes mintPulse { from { box-shadow:0 0 12px #00ff9f; } to { box-shadow:0 0 26px #00ff9f; } }
+
+    .frequency-display { color: #a85dd9; margin-top: 8px; font-size: .95rem; }
+
+    .central-control { display: flex; justify-content: center; margin: 18px 0; }
+    .main-button { width: 118px; height: 118px; border-radius: 50%; border: 4px solid #fff; cursor:pointer;
+      background: linear-gradient(145deg, #ff2d95, #ff47b3); box-shadow: 0 0 30px rgba(255,45,149,.6);
+      transition: .25s; position: relative; }
+    .main-button:hover { transform: scale(1.04); box-shadow: 0 0 46px rgba(255,45,149,.85); }
+    .main-button.active { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 26px rgba(255,45,149,.6);} 50% { box-shadow: 0 0 60px rgba(255,45,149,1);} }
+    .button-text { color: #fff; font-weight: bold; font-size: 1.1rem; position: absolute; inset: 0; display:flex; align-items:center; justify-content:center; text-shadow: 0 0 8px rgba(255,255,255,.8); }
+
+    .tuner-section, .instrument-section { display:none; background: linear-gradient(145deg, #0f0f23, #1a1a2e);
+      border: 2px solid #a85dd9; border-radius: 14px; padding: 22px; margin-bottom: 18px; }
+    .tuner-section.active, .instrument-section.active { display:block; }
+
+    .needle-container { position: relative; width: 320px; height: 190px; margin: 14px auto 0; }
+    .scale-arc { position:absolute; inset:0; border: 3px solid #69e6c7; border-bottom:none; border-radius: 320px 320px 0 0; }
+    .needle { position:absolute; bottom:0; left:50%; width:4px; height:150px; transform-origin: bottom center;
+      transform: translateX(-50%) rotate(0deg); background: linear-gradient(to top, #ff2d95, #ff47b3); box-shadow: 0 0 14px #ff2d95; transition: transform .22s; border-radius: 2px; }
+    .needle.perfect { background: linear-gradient(to top, #00ff9f, #00ffcc); box-shadow: 0 0 22px #00ff9f; }
+    .needle-center { position:absolute; bottom:-8px; left:50%; transform: translateX(-50%);
+      width:16px; height:16px; border-radius: 50%; background: #ff47b3; border: 2px solid #fff; box-shadow: 0 0 18px #ff2d95; transition:.2s; }
+    .needle-center.perfect { background:#00ff9f; box-shadow: 0 0 22px #00ff9f; border-color:#00ffcc; }
+
+    .instrument-selector { text-align:center; margin-bottom: 10px; }
+    .instrument-selector label { color:#ff47b3; font-weight:bold; margin-right: 8px; }
+    .digital-select { background:#000; border:2px solid #69e6c7; color:#69e6c7; padding:10px 14px; border-radius:8px; font-weight:bold; }
+
+    .strings-display { display:grid; grid-template-columns: repeat(auto-fit, minmax(90px,1fr)); gap: 10px; margin-top: 12px; }
+    .string-button { background: linear-gradient(145deg, #1a1a2e, #16213e); border:2px solid #a85dd9; color:#69e6c7;
+      padding: 10px 8px; border-radius: 6px; font-weight:bold; cursor:pointer; transition:.2s; font-size:.9rem; text-align:center; }
+    .string-button:hover { box-shadow: 0 0 14px #a85dd9; transform: translateY(-2px); }
+    .string-button.active { background: linear-gradient(145deg, #ff2d95, #ff47b3); color:#fff; box-shadow: 0 0 18px #ff2d95; }
+
+    .control-panels { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 14px; margin: 18px 0; }
+    .panel { background: linear-gradient(145deg, #0f0f23, #1a1a2e); border:2px solid #a85dd9; border-radius: 12px; padding: 16px; }
+    .panel-title { color:#ff47b3; text-align:center; margin-bottom:10px; font-weight:bold; text-shadow: 0 0 10px #ff2d95; }
+    .digital-value { display:flex; flex-direction:column; align-items:center; gap: 10px; }
+    .neon-slider { width: 100%; height: 6px; background:#1a1a2e; border-radius:3px; appearance:none; }
+    .neon-slider::-webkit-slider-thumb{ appearance:none; width:20px; height:20px; border-radius:50%; cursor:pointer;
+      background: linear-gradient(145deg, #ff2d95, #ff47b3); box-shadow: 0 0 12px #ff2d95; }
+    .value-display { background:#000; border:1px solid #69e6c7; color:#69e6c7; padding:6px 12px; border-radius:16px; min-width: 54px; text-align:center; font-weight:bold; }
+
+    .status-bar { display:flex; justify-content:space-between; gap: 10px; background: linear-gradient(145deg, #0f0f23, #1a1a2e); border:2px solid #a85dd9; border-radius:12px; padding: 10px 14px; }
+    .status-item { display:flex; align-items:center; gap:8px; }
+    .status-label { color:#a85dd9; font-weight:bold; }
+    .status-value { background:#000; border:1px solid #69e6c7; color:#69e6c7; padding:4px 10px; border-radius:14px; font-size:.85rem; }
+
+    @media (max-width: 768px){ .needle-container{ width:270px; height:165px;} .note-name{ font-size:2rem;} .cents-display{ font-size:1.4rem; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 class="title">ACCORDEUR DUAL – Tuner007 (Final)</h1>
+      <div class="mode-selector">
+        <button class="mode-btn active" data-mode="reference">RÉFÉRENCE</button>
+        <button class="mode-btn" data-mode="tuner">ACCORDEUR</button>
+      </div>
+    </header>
+
+    <section class="main-display">
+      <div class="digital-screen">
+        <div class="note-display">
+          <span class="note-name" id="noteName">---</span>
+          <span class="cents-display" id="centsDisplay">+0</span>
+        </div>
+        <div class="frequency-display" id="frequencyDisplay">— Hz</div>
+      </div>
+    </section>
+
+    <div class="central-control">
+      <button class="main-button" id="mainButton"><span class="button-text" id="mainButtonText">PLAY</span></button>
+    </div>
+
+    <section class="tuner-section" id="tunerSection">
+      <div class="needle-container">
+        <div class="scale-arc"></div>
+        <div class="needle" id="needle"></div>
+        <div class="needle-center" id="needleCenter"></div>
+      </div>
+    </section>
+
+    <section class="instrument-section active" id="instrumentSection">
+      <div class="instrument-selector">
+        <label for="instrumentSelect">Instrument:</label>
+        <select id="instrumentSelect" class="digital-select">
+          <option value="guitar">Guitare (Standard)</option>
+          <option value="bass">Basse (4 cordes)</option>
+          <option value="ukulele">Ukulélé</option>
+          <option value="banjo">Banjo</option>
+          <option value="mandolin">Mandoline</option>
+        </select>
+      </div>
+      <div class="strings-display" id="stringsDisplay"></div>
+
+      <div class="control-panels">
+        <div class="panel">
+          <h3 class="panel-title">VOLUME</h3>
+          <div class="digital-value">
+            <input type="range" id="volumeSlider" min="0" max="100" value="50" class="neon-slider" />
+            <span class="value-display" id="volumeDisplay">50</span>
+          </div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title">TEMPO (séquence)</h3>
+          <div class="digital-value">
+            <input type="range" id="tempoSlider" min="1" max="10" value="5" class="neon-slider" />
+            <span class="value-display" id="tempoDisplay">5s</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="status-bar">
+      <div class="status-item">
+        <span class="status-label">AUDIO:</span>
+        <span class="status-value" id="audioStatus">PRÊT</span>
+      </div>
+      <div class="status-item">
+        <span class="status-label">MICRO:</span>
+        <span class="status-value" id="micStatus">INACTIF</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    class DualTuner {
+      constructor(){
+        // Etat
+        this.mode = 'reference';
+        this.isActive = false;
+        this.audioContext = null; this.analyser = null;
+        this.mic = null; this.micStream = null;
+
+        // Instruments
+        this.instruments = {
+          guitar: { name: 'Guitare (Standard)', strings: [
+            { name:'E2', f:82.41 }, { name:'A2', f:110.00 }, { name:'D3', f:146.83 },
+            { name:'G3', f:196.00 }, { name:'B3', f:246.94 }, { name:'E4', f:329.63 }
+          ]},
+          bass: { name: 'Basse (4 cordes)', strings: [
+            { name:'E1', f:41.20 }, { name:'A1', f:55.00 }, { name:'D2', f:73.42 }, { name:'G2', f:98.00 }
+          ]},
+          ukulele: { name: 'Ukulélé', strings: [
+            { name:'G4', f:392.00 }, { name:'C4', f:261.63 }, { name:'E4', f:329.63 }, { name:'A4', f:440.00 }
+          ]},
+          banjo: { name: 'Banjo', strings: [
+            { name:'D3', f:146.83 }, { name:'G3', f:196.00 }, { name:'B3', f:246.94 }, { name:'D4', f:293.66 }, { name:'G4', f:392.00 }
+          ]},
+          mandolin: { name: 'Mandoline', strings: [
+            { name:'G3', f:196.00 }, { name:'D4', f:293.66 }, { name:'A4', f:440.00 }, { name:'E5', f:659.25 }
+          ]}
+        };
+        this.currentInstrument = 'guitar';
+        this.currentStringIndex = 0;
+
+        // Reference mode params
+        this.volume = 0.5; this.tempo = 5; // seconds
+        this.currentOsc = null; this.currentGain = null; this.playTimer = null;
+
+        // Tuner analysis
+        this.bufferLength = 0; this.dataArray = null; this.freqData = null;
+        this.frequencyHistory = []; this.historySize = 3;
+        this.minFreq = 60; this.maxFreq = 1200;
+
+        // Adaptive gate (RMS peak)
+        this.emaLevel = 0; this.decay = 0.90; // EMA smoothing for level
+        this.peakLevel = 0; this.releaseRatio = 0.20; // gate closes when EMA < 20% of peak
+
+        // UI bindings
+        this.bindUI(); this.updateInstrumentDisplay();
+      }
+
+      async initAudio(){
+        if(!this.audioContext) this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if(this.audioContext.state === 'suspended') await this.audioContext.resume();
+        document.getElementById('audioStatus').textContent = 'PRÊT';
+      }
+
+      bindUI(){
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.addEventListener('click', (e)=>{ this.switchMode(e.target.dataset.mode); });
+        });
+        document.getElementById('mainButton').addEventListener('click', ()=>{ this.toggleMain(); });
+        document.getElementById('instrumentSelect').addEventListener('change', (e)=>{
+          this.currentInstrument = e.target.value; this.updateInstrumentDisplay();
+        });
+        document.getElementById('volumeSlider').addEventListener('input', (e)=>{
+          this.volume = e.target.value/100; document.getElementById('volumeDisplay').textContent = e.target.value;
+        });
+        document.getElementById('tempoSlider').addEventListener('input', (e)=>{
+          this.tempo = parseInt(e.target.value,10); document.getElementById('tempoDisplay').textContent = e.target.value+'s';
+        });
+      }
+
+      switchMode(mode){
+        this.stop(); this.mode = mode;
+        document.querySelectorAll('.mode-btn').forEach(b=> b.classList.toggle('active', b.dataset.mode===mode));
+        document.getElementById('instrumentSection').classList.toggle('active', mode==='reference');
+        document.getElementById('tunerSection').classList.toggle('active', mode==='tuner');
+        document.getElementById('frequencyDisplay').style.display = (mode==='reference') ? 'block' : 'none';
+        document.getElementById('mainButtonText').textContent = (mode==='reference') ? 'PLAY' : 'LISTEN';
+      }
+
+      toggleMain(){ if(this.isActive) this.stop(); else (this.mode==='reference'? this.startReference() : this.startTuner()); }
+
+      async startReference(){
+        try{
+          await this.initAudio(); if(this.audioContext.state==='suspended') await this.audioContext.resume();
+          this.isActive = true; this.currentStringIndex = 0;
+          document.getElementById('mainButton').classList.add('active');
+          document.getElementById('mainButtonText').textContent = 'STOP';
+          document.getElementById('audioStatus').textContent = 'ACTIF';
+          this.playCurrentString();
+        }catch(err){ console.error(err); document.getElementById('audioStatus').textContent = 'ERREUR'; }
+      }
+
+      playCurrentString(){
+        if(!this.isActive) return;
+        const inst = this.instruments[this.currentInstrument];
+        const s = inst.strings[this.currentStringIndex];
+        this.updateDisplay({note:s.name, cents:0});
+        document.getElementById('frequencyDisplay').textContent = s.f.toFixed(1)+' Hz';
+        // highlight current
+        Array.from(document.querySelectorAll('.string-button')).forEach((b,i)=> b.classList.toggle('active', i===this.currentStringIndex));
+        this.playNote(s);
+        this.playTimer = setTimeout(()=>{
+          if(this.isActive){ this.currentStringIndex = (this.currentStringIndex+1)%inst.strings.length; this.playCurrentString(); }
+        }, this.tempo*1000);
+      }
+
+      playNote(s){
+        // Stop previous
+        if(this.currentOsc){ try{ this.currentGain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime+0.05); this.currentOsc.stop(this.audioContext.currentTime+0.05);}catch{ } this.currentOsc=null; this.currentGain=null; }
+        // Start new
+        this.currentOsc = this.audioContext.createOscillator();
+        this.currentGain = this.audioContext.createGain();
+        this.currentOsc.connect(this.currentGain); this.currentGain.connect(this.audioContext.destination);
+        this.currentOsc.type = 'triangle'; this.currentOsc.frequency.setValueAtTime(s.f, this.audioContext.currentTime);
+        // Psychoacoustic light compensation
+        let comp = 1; if(s.f < 150) comp = 1.5; else if(s.f > 800) comp = 0.8;
+        const now = this.audioContext.currentTime; const dur = Math.max(0.6, this.tempo-0.15);
+        this.currentGain.gain.setValueAtTime(0, now);
+        this.currentGain.gain.linearRampToValueAtTime(this.volume*comp*0.25, now+0.08);
+        this.currentGain.gain.exponentialRampToValueAtTime(this.volume*comp*0.15, now+0.30);
+        this.currentGain.gain.setValueAtTime(this.volume*comp*0.15, now+dur-0.15);
+        this.currentGain.gain.exponentialRampToValueAtTime(0.001, now+dur);
+        this.currentOsc.start(now); this.currentOsc.stop(now+dur);
+        this.currentOsc.onended = ()=>{ this.currentOsc=null; this.currentGain=null; };
+      }
+
+      async startTuner(){
+        try{
+          await this.initAudio(); if(this.audioContext.state==='suspended') await this.audioContext.resume();
+          this.micStream = await navigator.mediaDevices.getUserMedia({audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }});
+          this.mic = this.audioContext.createMediaStreamSource(this.micStream);
+          this.analyser = this.audioContext.createAnalyser(); this.analyser.fftSize = 8192; this.analyser.smoothingTimeConstant = 0.20;
+          this.bufferLength = this.analyser.frequencyBinCount; this.dataArray = new Uint8Array(this.analyser.fftSize); this.freqData = new Uint8Array(this.bufferLength);
+          this.mic.connect(this.analyser);
+          this.frequencyHistory = []; this.emaLevel = 0; this.peakLevel = 0;
+          this.isActive = true; document.getElementById('mainButton').classList.add('active'); document.getElementById('mainButtonText').textContent='STOP'; document.getElementById('micStatus').textContent='ACTIF';
+          this.analysisLoop();
+        }catch(err){ console.error(err); document.getElementById('micStatus').textContent='ERREUR'; }
+      }
+
+      stop(){
+        this.isActive = false; document.getElementById('mainButton').classList.remove('active');
+        document.getElementById('mainButtonText').textContent = (this.mode==='reference')?'PLAY':'LISTEN';
+        if(this.playTimer){ clearTimeout(this.playTimer); this.playTimer=null; }
+        if(this.currentOsc){ try{ this.currentGain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime+0.08); this.currentOsc.stop(this.audioContext.currentTime+0.08);}catch{} this.currentOsc=null; this.currentGain=null; }
+        if(this.mic){ try{ this.mic.disconnect(); }catch{} this.mic=null; }
+        if(this.micStream){ try{ this.micStream.getTracks().forEach(t=>t.stop()); }catch{} this.micStream=null; }
+        document.getElementById('micStatus').textContent='INACTIF';
+        Array.from(document.querySelectorAll('.string-button')).forEach(b=>b.classList.remove('active'));
+        this.updateDisplay({note:'---',cents:0}); this.updateNeedle(0); this.clearPerfect();
+      }
+
+      analysisLoop(){
+        if(!this.isActive || !this.analyser) return;
+        this.analyser.getByteTimeDomainData(this.dataArray);
+        this.analyser.getByteFrequencyData(this.freqData);
+        // RMS + EMA adaptive gate
+        const rms = this.calcRMS();
+        this.emaLevel = this.decay*this.emaLevel + (1-this.decay)*rms;
+        if(rms > this.peakLevel) this.peakLevel = rms;
+        const gateOpen = (this.peakLevel>0) && (this.emaLevel > this.peakLevel * this.releaseRatio);
+        if(gateOpen){
+          const f = this.detectFundamental();
+          if(f>0 && f>=this.minFreq && f<=this.maxFreq){
+            // Smooth frequency
+            this.frequencyHistory.push(f); if(this.frequencyHistory.length>this.historySize) this.frequencyHistory.shift();
+            const fs = this.frequencyHistory.reduce((a,b)=>a+b,0)/this.frequencyHistory.length;
+            // Harmonic correction (quinte -> fondamentale), octaves ok
+            const fc = this.correctHarmonics(fs);
+            const info = this.frequencyToNote(fc);
+            this.updateDisplay({note: info.note, cents: info.cents}); this.updateNeedle(info.cents);
+            if(Math.abs(info.cents) <= 1) this.setPerfect(); else this.clearPerfect();
+          }
+        }
+        else {
+          this.updateDisplay({note:'---',cents:0}); this.updateNeedle(0); this.clearPerfect();
+        }
+        requestAnimationFrame(()=>this.analysisLoop());
+      }
+
+      calcRMS(){ let sum=0; for(let i=0;i<this.dataArray.length;i++){ const n=(this.dataArray[i]-128)/128; sum+=n*n; } return Math.sqrt(sum/this.dataArray.length); }
+
+      detectFundamental(){
+        const sampleRate = this.audioContext.sampleRate; const nyq = sampleRate/2; const binSize = nyq/this.freqData.length;
+        let maxMag=0, bin=0; const minBin = Math.floor(this.minFreq/binSize); const maxBin = Math.floor(this.maxFreq/binSize);
+        for(let i=minBin;i<maxBin;i++){ if(this.freqData[i]>maxMag){ maxMag=this.freqData[i]; bin=i; } }
+        if(maxMag < 40) return 0; // magnitude floor
+        // Parabolic interpolation
+        if(bin>0 && bin<this.freqData.length-1){ const y1=this.freqData[bin-1], y2=this.freqData[bin], y3=this.freqData[bin+1]; const a=(y1-2*y2+y3)/2; const b=(y3-y1)/2; if(a!==0){ const x=-b/(2*a); return (bin + x)*binSize; } }
+        return bin*binSize;
+      }
+
+      correctHarmonics(f){
+        // Accept octaves down to base range
+        while(f > this.maxFreq/2) f/=2;
+        // If frequency likely equals 3/2 * f0, fold to f0
+        const f0 = f/1.5; // candidate fundamental
+        if(f0 >= this.minFreq){
+          // Check coherence: if 1.5*f0 close to f within tolerance
+          const tol = Math.max(2, f*0.01); // 1% or 2Hz
+          if(Math.abs(1.5*f0 - f) <= tol) return f0;
+        }
+        return f;
+      }
+
+      frequencyToNote(f){
+        const A4=440, C0=A4*Math.pow(2,-4.75);
+        const h = Math.round(12*Math.log2(f/C0));
+        const octave = Math.floor(h/12); const n = ((h%12)+12)%12; // guard
+        const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+        const note = names[n] + octave;
+        const fExp = C0*Math.pow(2,h/12);
+        const cents = Math.round(1200*Math.log2(f/fExp));
+        return { note, cents };
+      }
+
+      updateDisplay({note, cents}){
+        const noteEl = document.getElementById('noteName'); const centsEl = document.getElementById('centsDisplay');
+        noteEl.textContent = note; centsEl.textContent = (cents>=0?'+':'') + (isFinite(cents)?cents:0);
+        // color bands unless perfect (handled by class)
+        if(!centsEl.classList.contains('perfect')){
+          const abs = Math.abs(cents);
+          if(abs <= 5){ centsEl.style.color='#69e6c7'; centsEl.style.borderColor='#69e6c7'; }
+          else if(abs <= 15){ centsEl.style.color='#ffaa00'; centsEl.style.borderColor='#ffaa00'; }
+          else { centsEl.style.color='#ff2d95'; centsEl.style.borderColor='#ff2d95'; }
+        }
+      }
+
+      updateNeedle(cents){ const needle = document.getElementById('needle'); const rot = Math.max(-90, Math.min(90, cents*1.8)); needle.style.transform = `translateX(-50%) rotate(${rot}deg)`; }
+      setPerfect(){ document.getElementById('noteName').classList.add('perfect'); document.getElementById('centsDisplay').classList.add('perfect'); document.getElementById('needle').classList.add('perfect'); document.getElementById('needleCenter').classList.add('perfect'); }
+      clearPerfect(){ document.getElementById('noteName').classList.remove('perfect'); document.getElementById('centsDisplay').classList.remove('perfect'); document.getElementById('needle').classList.remove('perfect'); document.getElementById('needleCenter').classList.remove('perfect'); }
+
+      updateInstrumentDisplay(){
+        const inst = this.instruments[this.currentInstrument]; const box = document.getElementById('stringsDisplay');
+        box.innerHTML = '';
+        inst.strings.forEach((s, idx)=>{
+          const b = document.createElement('button'); b.className='string-button'; b.textContent = s.name;
+          b.addEventListener('click', ()=>{
+            if(this.isActive && this.mode==='reference'){
+              this.currentStringIndex = idx; if(this.playTimer) clearTimeout(this.playTimer); this.playCurrentString();
+            }
+          });
+          box.appendChild(b);
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', ()=>{ window.tuner = new DualTuner(); });
+    window.addEventListener('error', (e)=>console.error('Erreur globale:', e.error||e.message));
+  </script>
+</body>
+</html>
